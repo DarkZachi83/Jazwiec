@@ -2,6 +2,7 @@
 
 *[Polska wersja tego pliku](README.pl.md)*
 
+[![Download](https://img.shields.io/github/v/release/DarkZachi83/Jazwiec?style=flat&label=download&color=blue)](https://github.com/DarkZachi83/Jazwiec/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/DarkZachi83/Jazwiec?style=flat&label=stars&color=blue)](https://github.com/DarkZachi83/Jazwiec)
 
 ![Jazwiec - a badger holding a 5.25-inch floppy disk in a retro computer room](docs/banner.jpg)
@@ -10,6 +11,23 @@ Create and edit FAT12 floppy images for the 86Box, PCem and DOSBox emulators.
 The program is a Python rewrite of a shell script, but without its two
 limitations: it never calls `mkfs.fat` and never mounts anything, so it
 behaves identically on Linux and Windows — and needs no `sudo`.
+
+## Download for Windows
+
+[**Download RetroZachar.exe**](https://github.com/DarkZachi83/Jazwiec/releases/latest) — one file, 9 MB, for
+64-bit Windows. Nothing to install and no Python needed: download it,
+double-click it, and the program starts.
+
+Every version is kept on the [releases page](https://github.com/DarkZachi83/Jazwiec/releases), and each
+release gives the SHA-256 of its `.exe`, so a downloaded file can be checked
+against it.
+
+Windows may show a blue *Windows protected your PC* screen. The file is not
+signed with a paid certificate, which is all that screen means here — choose
+**More info**, then **Run anyway**.
+
+On Linux the program runs from source; see
+[Running without installing](#running-without-installing).
 
 ## Files
 
@@ -65,6 +83,9 @@ python -m PyInstaller --onefile --windowed --icon=jazwiec.ico ^
 ```
 
 ### Building a .exe
+
+Only needed to build the file yourself — a ready one is in the
+[releases](https://github.com/DarkZachi83/Jazwiec/releases/latest).
 
 ```bat
 py -m pip install pyinstaller

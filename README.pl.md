@@ -2,6 +2,7 @@
 
 *[English version of this file](README.md)*
 
+[![Pobierz](https://img.shields.io/github/v/release/DarkZachi83/Jazwiec?style=flat&label=pobierz&color=blue)](https://github.com/DarkZachi83/Jazwiec/releases/latest)
 [![Gwiazdki na GitHubie](https://img.shields.io/github/stars/DarkZachi83/Jazwiec?style=flat&label=gwiazdki&color=blue)](https://github.com/DarkZachi83/Jazwiec)
 
 ![Jaźwiec — borsuk z dyskietką 5,25 cala w pokoju pełnym starych komputerów](docs/banner.jpg)
@@ -10,6 +11,23 @@ Tworzenie i edycja obrazów dyskietek FAT12 dla emulatorów 86Box, PCem i DOSBox
 Program jest pythonową wersją skryptu powłoki, ale bez jego dwóch ograniczeń:
 nie wywołuje `mkfs.fat` i nie montuje niczego w systemie, więc działa tak samo
 na Linuksie i na Windowsie — i nie potrzebuje `sudo`.
+
+## Pobieranie dla Windows
+
+[**Pobierz RetroZachar.exe**](https://github.com/DarkZachi83/Jazwiec/releases/latest) — jeden plik, 9 MB, dla
+64-bitowego Windows. Nie wymaga instalacji ani Pythona: pobierz, kliknij
+dwukrotnie i program startuje.
+
+Wszystkie wersje są na [stronie wydań](https://github.com/DarkZachi83/Jazwiec/releases), a każde wydanie
+podaje sumę SHA-256 swojego pliku `.exe`, więc pobrany plik można z nią
+porównać.
+
+Windows może pokazać niebieski ekran *System Windows ochronił Twój
+komputer*. Znaczy on tu tylko tyle, że plik nie jest podpisany płatnym
+certyfikatem — wybierz **Więcej informacji**, a potem **Uruchom mimo to**.
+
+Na Linuksie program uruchamia się ze źródeł; zobacz
+[Uruchomienie bez instalacji](#uruchomienie-bez-instalacji).
 
 ## Pliki
 
@@ -66,6 +84,9 @@ python -m PyInstaller --onefile --windowed --icon=jazwiec.ico ^
 ```
 
 ### Budowanie pliku .exe
+
+Potrzebne tylko do zbudowania pliku samemu — gotowy jest
+w [wydaniach](https://github.com/DarkZachi83/Jazwiec/releases/latest).
 
 ```bat
 py -m pip install pyinstaller
