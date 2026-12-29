@@ -1,7 +1,14 @@
 # Jaźwiec Legacy — Greaseweazle pod Windows XP
 
-**Gałąź:** `legacy-xp` · **Status:** audyt wykonany, implementacja
-nierozpoczęta · **Audyt z:** 29.12.2026
+**Gałąź:** `legacy-xp` · **Status:** wstrzymane 29.12.2026 — ocena
+i ewentualne wdrożenie po instalacji Debiana na DIAG · **Audyt z:**
+29.12.2026
+
+Wstrzymanie nie jest samym odłożeniem terminu. Instalacja Debiana
+odpowiada na pytanie, którym ten dokument się kończy: dopiero gdy Jaźwiec
+będzie czytał dyskietki na DIAG pod Debianem, będzie wiadomo, czego
+wersja pod XP miałaby jeszcze dowieść. Do tego czasu implementacja
+odpowiadałaby na niepostawione pytanie.
 
 Wersja współczesna na `main` nie jest tym projektem dotykana. Nic z tej
 gałęzi nie trafia do `main` bez osobnej decyzji.
