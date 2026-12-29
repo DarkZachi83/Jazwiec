@@ -1,24 +1,27 @@
-# Jaźwiec Legacy — Greaseweazle pod Windows XP
+# Jaźwiec Legacy — proste narzędzie do dyskietek pod Windows XP
 
 **Gałąź:** `legacy-xp` · **Status:** wstrzymane 29.12.2026 — ocena
 i ewentualne wdrożenie po instalacji Debiana na DIAG · **Audyt z:**
 29.12.2026
-
-Wstrzymanie nie jest samym odłożeniem terminu. Instalacja Debiana
-odpowiada na pytanie, którym ten dokument się kończy: dopiero gdy Jaźwiec
-będzie czytał dyskietki na DIAG pod Debianem, będzie wiadomo, czego
-wersja pod XP miałaby jeszcze dowieść. Do tego czasu implementacja
-odpowiadałaby na niepostawione pytanie.
 
 Wersja współczesna na `main` nie jest tym projektem dotykana. Nic z tej
 gałęzi nie trafia do `main` bez osobnej decyzji.
 
 ## Cel
 
-Odczyt dyskietek Greaseweazle V4.1 z poziomu Windows XP Professional SP3
-x86, docelowo z interfejsem w duchu Jaźwca. Maszyna DIAG ma sprawny
-sterownik (USB Serial CDC, COM3, bez ostrzeżenia w Menedżerze urządzeń),
-natomiast nie ma żadnego oprogramowania, które z tym portem rozmawia.
+DIAG jest stanowiskiem do odczytu starych nośników: dyskietek, dysków
+Zip, CD, DVD i Blu-Ray. Jaźwiec ma być tam uzupełnieniem po stronie
+dyskietek — i warunkiem jest, że **nie będzie to skomplikowany projekt**.
+
+Zakres, dokładnie trzy rzeczy:
+
+1. zgrywanie dyskietki do obrazu,
+2. formatowanie,
+3. wielokrotny odczyt uszkodzonych sektorów i składanie obrazu z kilku
+   przejść — tak jak w wersji współczesnej.
+
+Nic poza tym. Bez VHD, ISO, dysków twardych, kompletu dyskietek
+i edytora plików tekstowych — na XP nie mają zastosowania.
 
 ## Czego ten dokument nie obejmuje
 
@@ -28,16 +31,56 @@ brakujące sterowniki XP (kontroler magazynu masowego, kontroler USB, port
 równoległy PCI), dual boot z Debianem i wzorcowy obraz Clonezilla. To
 uruchamianie maszyny DIAG — warunek wstępny, nie część Jaźwca.
 
-Zostaje tu wyłącznie to, co dotyczy kodu.
+## Najważniejsze ustalenie: Greaseweazle nie jest do tego potrzebny
 
-## Wynik audytu
+Wszystkie trzy wymagane funkcje istnieją już w kodzie Jaźwca i **żadna
+z nich nie przechodzi przez Greaseweazle**:
 
-### 1. Kod Jaźwca nie skompiluje się pod Pythonem 3.4
+| Funkcja | Gdzie jest | Przez co działa |
+| --- | --- | --- |
+| zgrywanie do obrazu | `usbfloppy.py` → `read_to_image`, `read_stream` | zwykła stacja dyskietek |
+| izolacja uszkodzonych sektorów | `usbfloppy.py` → `bad_sectors`, ponawianie po sektorze | zwykła stacja dyskietek |
+| formatowanie | `usbfloppy.py` → `format_media`, `low_level_format` | zwykła stacja dyskietek |
+| składanie z kilku przejść | `gwbridge.py` → `merge_images`, `missing_sectors`, `coverage`, `report_name` | nic — czysta arytmetyka na bajtach |
+| tworzenie obrazów i formaty | `fat12.py` → `format_image` | nic — czysty Python |
+
+Dwie rzeczy warte podkreślenia.
+
+`usbfloppy.py` **już działa na Windowsie**: otwiera napęd przez
+`kernel32.CreateFileW` na `\\.\A:`, rozpoznaje napędy przez
+`GetDriveTypeW` i `DeviceIoControl`. Nie trzeba tego pisać — trzeba to
+przenieść na starszego Pythona. Na XP jest przy tym łatwiej niż na
+Windows 7 i nowszych, bo konto użytkownika zwykle ma prawa
+administratora, których surowy dostęp do napędu wymaga.
+
+Funkcje scalania w `gwbridge.py` **nie dotykają sprzętu** — sprawdzone:
+zero wywołań `subprocess`, portu szeregowego czy `gw` w ich ciałach.
+Mieszkają w module od Greaseweazle tylko dlatego, że tam powstały.
+Operują na bajtach obrazu i przenoszą się bez zmian.
+
+Wniosek: projekt w wersji, o którą chodzi, **nie wymaga klienta protokołu
+Greaseweazle ani dekodera MFM** — czyli odpada cała ta część, która
+czyniła go skomplikowanym.
+
+## Czego taka wersja nie przeczyta
+
+Uczciwie, bo to jest cena tej prostoty. Zwykła stacja PC przeczyta
+dyskietki PC: 360 KB, 720 KB, 1,2 MB i 1,44 MB. Nie przeczyta dyskietek
+Amigi, Atari ST ani C64 — ich zapis ma inną strukturę, której kontroler
+PC nie rozumie. Nie da też odczytu na poziomie strumienia flux, czyli
+przy mocno uszkodzonej dyskietce ma mniej szans niż Greaseweazle.
+
+Jeśli na warsztat trafiają głównie dyskietki PC, to narzędzie obsłuży
+prawie wszystko, co przyjdzie. Greaseweazle zostaje dla reszty i może
+zostać dołożony później jako drugi backend — ale nie jest warunkiem
+startu i nie powinien nim być.
+
+## Wynik audytu zgodności z Pythonem 3.4
 
 Python 3.4 jest ostatnią wersją działającą na XP; 3.5 i nowsze wymagają
-Visty. Narzędzie `legacy/zgodnosc34.py` przeszło 39 plików i 22 558
-wierszy repozytorium i policzyło użycia składni oraz modułów, których 3.4
-nie zna:
+Visty. Narzędzie `legacy/zgodnosc34.py` liczy, ile razy kod używa
+składni i modułów, których 3.4 nie zna. Dla całego repozytorium — 39
+plików, 22 558 wierszy — wychodzi **821 miejsc w 32 plikach**:
 
 | Konstrukcja | Od wersji | Wystąpień |
 | --- | --- | ---: |
@@ -50,113 +93,74 @@ nie zna:
 | wyrażenie przypisania `:=` | 3.8 | 9 |
 | **Razem** | | **821** |
 
-Trafienia ma 32 z 39 plików — czyli praktycznie cały projekt. Najwięcej
-`diskset.py` (137), `gwbridge.py` (121), `optical.py` (75), `fat12.py`
-(74), `fat16.py` (73), `usbfloppy.py` (73).
+Ale przy zakresie z tego dokumentu liczy się tylko to, co trzeba
+przenieść:
 
-Większość to zamiana mechaniczna: f-stringi i adnotacje to ponad 90 %
-trafień. Ale `dataclasses` i wyrażenia przypisania trzeba przemyśleć, a nie
-podmienić, i dotyczy to każdego pliku z osobna.
+| Moduł | Wierszy | Trafień |
+| --- | ---: | ---: |
+| `usbfloppy.py` (tylko część windowsowa) | 1646 | 73 |
+| `fat12.py` | 1628 | 74 |
+| cztery funkcje scalania z `gwbridge.py` | ~90 | kilka |
 
-### 2. Tkinter nie jest przeszkodą
+Czyli rząd **3300 wierszy i około 150 miejsc** zamiast 22 558 i 821.
+Większość to zamiana mechaniczna — f-stringi i adnotacje to ponad 90 %
+trafień. Przemyślenia wymagają `dataclasses` i wyrażenia przypisania.
 
-Z `ttk` interfejs używa wyłącznie `Scrollbar`, `Treeview` i `Style` —
-wszystkie są w 3.4. Gdyby kod był zgodny składniowo, GUI by ruszyło.
-To jedyna dobra wiadomość tego audytu.
+Z części linuksowej `usbfloppy.py` (sysfs, punkty montowania, reguły
+udev) nie przenosi się nic.
 
-### 3. Prawdziwą przeszkodą jest backend, nie Python
+`ttk` nie jest przeszkodą: interfejs używa tylko `Scrollbar`, `Treeview`
+i `Style`, a wszystkie są w 3.4.
 
-`gwbridge.py` szuka programu przez `shutil.which("gw")` i uruchamia go
-przez `subprocess.Popen`. Na XP tego programu nie ma i nie będzie:
-`gw.exe` jest budowane PyInstallerem na Pythonie ≥ 3.8, stąd komunikat
-„nie jest prawidłową aplikacją Win32".
+## Założenie do potwierdzenia
 
-Port Jaźwca na 3.4 nic by tu nie zmienił — przeniósłby tylko wywołanie
-programu, którego brakuje. Klienta protokołu trzeba napisać tak czy
-inaczej, a to jest główna praca tego projektu.
+Całość opiera się na tym, że **DIAG ma zwykłą stację dyskietek 3,5" na
+kontrolerze płyty głównej** i że XP ją widzi jako `A:`. Dla maszyny o tym
+przeznaczeniu to niemal pewne, ale nie było sprawdzone w rozmowie. Jeśli
+stacji nie ma albo nie działa, cały ten plan upada i wraca pytanie
+o Greaseweazle.
 
-### 4. Własny klient protokołu jest wykonalny
+Drugie, mniejsze: czy w planie są dyskietki 5,25". Jeśli tak, potrzebny
+jest napęd 5,25" i kontroler, który go obsłuży — co jest kwestią sprzętu
+DIAG, nie kodu.
 
-Greaseweazle zgłasza się jako zwykły port szeregowy (CDC), co na DIAG już
-potwierdzono. Protokół to proste pakiety bajtowe: komendy `Reset`,
-`SetBusType`, zapytanie o firmware zwracające prędkość USB, typ i takt
-mikrokontrolera, ilość SRAM i rozmiar bufora USB. Istnieje niezależna
-implementacja w Ruście, nieafiliowana z projektem Keira Frasera — dowód,
-że da się to napisać poza oficjalnymi narzędziami. FluxEngine rozmawia
-z Greaseweazle tak samo, przez wskazany port COM.
+## Etapy
 
-Zastrzeżenie z dokumentacji tej biblioteki warto wziąć poważnie: surowy
-protokół wymaga głębszej wiedzy niż oficjalny wiersz poleceń i bez
-dostrajania wejść i wyjść prawdopodobnie nie da zadowalających wyników.
-Czyli rozmowa z urządzeniem to część łatwa. Trudna to dekodowanie
-strumienia flux na sektory — i to ona zdecyduje o powodzeniu.
-
-## Trzy drogi i rekomendacja
-
-Plan wyjściowy stawiał wybór: adaptacja źródeł do 3.4 albo natywny backend
-C/C++. Audyt pokazuje, że właściwa jest trzecia.
-
-**1. Port całego Jaźwca na 3.4.** 821 miejsc w 32 plikach, a potem
-utrzymywanie dwóch wersji każdego modułu bez końca — każda zmiana na
-`main` rozjeżdża port. Odpada nie z powodu nakładu jednorazowego, tylko
-kosztu stałego.
-
-**2. Natywny backend C/C++.** Oznacza napisanie od zera protokołu,
-dekodera MFM i interfejsu. Więcej pracy niż w Pythonie, bez korzyści:
-wąskim gardłem nie jest wydajność kodu, tylko USB i obroty napędu.
-
-**3. Osobne małe narzędzie — rekomendacja.** Python 3.4 plus `pyserial`
-plus własny klient protokołu. Nie port Jaźwca, lecz program, który dzieli
-z nim format obrazów i raportów, a nie kod. MVP z planu wyjściowego — CLI
-`info` na COM3, wyłącznie zapytania diagnostyczne, bez zapisu i bez
-zmiany firmware — jest dokładnie właściwym pierwszym krokiem.
-
-Jeden moduł wart przeniesienia to `fat12.py`: czysty Python bez
-zależności, 74 trafienia na 1628 wierszy. Reszta Jaźwca na XP nie jest
-potrzebna — VHD, ISO i dyski twarde nie mają tam zastosowania.
-
-## Pytanie do rozstrzygnięcia przed implementacją
-
-Plan przewiduje na tym samym DIAG dual boot z Debianem XFCE, gdzie Jaźwiec
-działa natywnie i bez żadnej z powyższych prac. Odczyt dyskietek na tej
-maszynie jest więc już rozwiązany — innym systemem, ale na tym samym
-sprzęcie i z tym samym Greaseweazle.
-
-To zmienia pytanie. Czy celem jest **czytać dyskietki na DIAG** (wtedy
-projekt jest zbędny), czy **żeby Jaźwiec działał pod XP** (wtedy jest to
-projekt sam w sobie, robiony dla samej rzeczy, i to jest w porządku — ale
-zakres powinien być wtedy mały i świadomie taki).
-
-Przy drugiej odpowiedzi rozsądny zakres to: odczyt dyskietki do obrazu
-i raport. Bez zapisu, bez formatowania, bez kompletu dyskietek.
+1. **`fat12.py` na 3.4.** Formaty i tworzenie obrazów. Testowalne bez
+   sprzętu, na samych plikach — dobry pierwszy krok, bo od razu widać,
+   czy przenoszenie w ogóle idzie gładko.
+2. **Windowsowa część `usbfloppy.py` plus cztery funkcje scalania.**
+   Część linuksowa wycięta.
+3. **CLI: zgrywanie z ponawianiem, scalanie kilku przejść, raport.**
+   Raport z tą samą zasadą co w wersji współczesnej — PASS nie dlatego,
+   że uszkodzonych sektorów jest zero, tylko po sprawdzeniu kodu
+   zakończenia i kompletności odczytu.
+4. **Formatowanie**, z tymi samymi zabezpieczeniami przed pomyłką
+   napędu co w wersji współczesnej.
+5. **Proste GUI**, jeśli CLI okaże się niewygodne w pracy przy warsztacie.
+6. **Greaseweazle jako drugi backend** — osobny projekt, podejmowany
+   tylko wtedy, gdy na warsztat zaczną trafiać nośniki, których zwykła
+   stacja nie czyta.
 
 ## Zasady
 
 Bez podmieniania bibliotek systemowych, nieoficjalnych rozszerzeń jądra,
-zmiany firmware i wyłączania zabezpieczeń. Firmware 1.6 zostaje bez zmian.
-Narzędzia pobierane z oficjalnych źródeł przez HTTPS, z weryfikacją
-podpisów i sum kontrolnych.
+zmiany firmware i wyłączania zabezpieczeń. Firmware Greaseweazle 1.6
+zostaje bez zmian — w tym zakresie i tak nie jest używany.
 
-Rozdzielenie kodu interfejsu od backendu utrzymane. Wersja współczesna bez
-regresji — `legacy/zgodnosc34.py` uruchamiany po każdej zmianie, żeby
-wiedzieć, czy rozjazd rośnie.
+Wersja współczesna bez regresji. `legacy/zgodnosc34.py` uruchamiany po
+każdej zmianie na `main`, żeby wiedzieć, czy rozjazd rośnie.
 
-Raport nie oznacza PASS dlatego, że liczba uszkodzonych sektorów wynosi
-zero. Weryfikowany jest kod zakończenia i kompletność odczytu — ta sama
-zasada, która w wersji współczesnej wyszła dopiero na prawdziwych
-dyskietkach.
+Weryfikacja przez porównanie: ten sam egzemplarz dyskietki zgrany tym
+narzędziem na XP i Jaźwcem pod Debianem musi dać identyczny obraz.
+To jedyny test, który naprawdę coś mówi — i jest wykonalny, bo oba
+systemy stoją na tej samej maszynie.
 
-## Etapy
+## Dlaczego wstrzymane
 
-1. MVP: CLI `info` — otwarcie COM3, zapytanie o firmware, wypisanie
-   odpowiedzi. Same zapytania, nic destrukcyjnego.
-2. Diagnostyka napędu: obroty, indeks, seek, głowice.
-3. Odczyt strumienia flux i dekodowanie do sektorów; FAT12 i formaty PC
-   360 KB, 720 KB, 1,2 MB, 1,44 MB.
-4. Raporty: mapa ścieżek i sektorów, wielokrotny odczyt i scalanie.
-5. Interfejs, kompilacja x86 offline, testy regresji.
-6. Porównanie obrazów i raportów z oficjalnym `gw` pod Debianem na tym
-   samym sprzęcie i tych samych dyskietkach. Wydanie dopiero po
-   potwierdzeniu zgodności.
-
-Zapis na nośnik dopiero po punkcie 6, jeśli w ogóle.
+Instalacja Debiana odpowiada na pytanie, od którego zależy sens całości:
+dopiero gdy Jaźwiec będzie czytał dyskietki na DIAG pod Debianem, będzie
+wiadomo, ile naprawdę przeszkadza przełączanie systemu w trakcie pracy
+przy warsztacie. Jeśli przeszkadza — narzędzie pod XP ma sens i ten
+dokument mówi, jak je zrobić małym kosztem. Jeśli nie przeszkadza —
+nie ma po co.
